@@ -1,0 +1,342 @@
+---
+// A case study laid out to fit on one laptop screen, for a quick read by recruiters.
+// The write-up comes in through the default slot and is split at each h2: the first
+// section sits beside the screenshots, and the rest run in columns underneath, each
+// column as wide as its text needs so they all end at about the same height.
+import type { CollectionEntry } from "astro:content";
+import ProjectCover from "./ProjectCover.astro";
+import Figure from "./Figure.astro";
+import Stats from "./Stats.astro";
+import { url } from "../lib/url";
+
+interface Props {
+  project: CollectionEntry<"projects">;
+}
+
+const { project } = Astro.props;
+const { title, summary, kind, period, stack, award, links, stats, gallery = [] } = project.data;
+
+const html = await Astro.slots.render("default");
+const [lead = "", ...rest] = html
+  .split(/(?=<h2[\s>])/)
+  .map((part) => part.trim())
+  .filter(Boolean);
+
+// A list item's indent and gap take about as much room as 24 characters of text.
+const weight = (section: string) =>
+  section.replace(/<[^>]+>/g, "").length + (section.match(/<li[\s>]/g)?.length ?? 0) * 24;
+const columns = rest.map((section) => `minmax(0, ${Math.max(weight(section), 160)}fr)`).join(" ");
+
+// Each screenshot's width is proportional to its aspect ratio, so the row shares one height.
+// The cover frame is always 16:10.
+const ratios = [1.6, ...gallery.map((shot) => shot.image.width / shot.image.height)];
+const ratioSum = ratios.reduce((a, b) => a + b, 0);
+---
+
+<header class="container op-head">
+  <div class="op-bar">
+    <p class="op-crumbs">
+      <a class="back link" href={url("#work")}><span class="arrow" aria-hidden="true">←</span> All work</a>
+      <span class="op-kind muted">{kind} · {period}</span>
+    </p>
+    {(links.live || links.code) && (
+      <p class="op-links">
+        {links.live && <a class="btn btn-sm btn-primary" href={links.live} target="_blank" rel="noopener">Live site <span class="arrow arrow-out" aria-hidden="true">↗</span></a>}
+        {links.code && <a class="btn btn-sm btn-secondary" href={links.code} target="_blank" rel="noopener">Source code <span class="arrow arrow-out" aria-hidden="true">↗</span></a>}
+      </p>
+    )}
+  </div>
+  <div class="op-intro">
+    <h1 class="op-title"><span transition:name={`title-${project.id}`}>{title}</span></h1>
+    <p class="op-summary">{summary}</p>
+  </div>
+</header>
+
+<div class="container op-grid" style={`--ratio-sum: ${ratioSum}; --shots: ${ratios.length}`}>
+  <div class="op-visual">
+    <div class="op-media">
+      <div class="op-shot" style={`--ratio: ${ratios[0]}`}>
+        <ProjectCover project={project} priority sizes="(min-width: 961px) 420px, (min-width: 641px) 50vw, 100vw" />
+      </div>
+      {gallery.map((shot, i) => (
+        <div class="op-shot" style={`--ratio: ${ratios[i + 1]}`}>
+          <Figure
+            src={shot.image}
+            alt={shot.alt}
+            caption={shot.caption}
+            variant={shot.variant}
+            sizes={shot.variant === "phone" ? "(min-width: 641px) 140px, 30vw" : "(min-width: 961px) 320px, (min-width: 641px) 36vw, 70vw"}
+          />
+        </div>
+      ))}
+    </div>
+    <dl class="op-meta">
+      {award && (
+        <div>
+          <dt>Recognition</dt>
+          <dd>{award}</dd>
+        </div>
+      )}
+      <div>
+        <dt>Stack</dt>
+        <dd>
+          <ul class="op-stack">{stack.map((tech) => <li>{tech}</li>)}</ul>
+        </dd>
+      </div>
+    </dl>
+  </div>
+
+  <div class="op-side">
+    <section class="prose op-section" set:html={lead} />
+    <Stats stats={stats} />
+  </div>
+
+  <div class="op-columns" style={`--columns: ${columns}`}>
+    {rest.map((section) => <section class="prose op-section" set:html={section} />)}
+  </div>
+</div>
+
+<style>
+  .op-head {
+    padding-top: calc(var(--header-h) + clamp(10px, 2vh, 32px));
+  }
+
+  .op-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 24px;
+  }
+
+  .op-crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
+    font-size: 15px;
+  }
+
+  .back {
+    display: inline-flex;
+    gap: 6px;
+    color: var(--muted);
+  }
+
+  .back:hover {
+    color: var(--fg);
+  }
+
+  .back:hover .arrow {
+    transform: translateX(-3px);
+  }
+
+  .op-kind {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .op-kind::before {
+    content: "";
+    width: 1px;
+    height: 14px;
+    background: var(--line-strong);
+  }
+
+  .op-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .op-intro {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px 48px;
+    margin-top: clamp(8px, 1.4vh, 16px);
+  }
+
+  .op-title {
+    margin-left: -0.04em;
+    font-size: clamp(44px, min(5.4vw, 7.8vh), 76px);
+    font-weight: 520;
+    font-stretch: 84%;
+    line-height: 0.9;
+    letter-spacing: -0.045em;
+  }
+
+  .op-title span {
+    display: inline-block;
+  }
+
+  .op-summary {
+    max-width: 40ch;
+    color: var(--fg-2);
+    font-size: clamp(17px, 1.4vw, 19px);
+    line-height: 1.4;
+    letter-spacing: -0.015em;
+  }
+
+  /* ---------- Screenshots, first section, and the rest in columns ---------- */
+
+  .op-grid {
+    /* Screenshot height grows with the window so the page fills one screen, within limits. */
+    --shot-h: clamp(150px, calc(100svh - 580px), 250px);
+    --shot-gap: 14px;
+    display: grid;
+    grid-template-columns:
+      minmax(0, calc(var(--shot-h) * var(--ratio-sum) + var(--shot-gap) * (var(--shots) - 1)))
+      minmax(380px, 1fr);
+    gap: clamp(16px, 2.4vh, 32px) clamp(28px, 3.4vw, 48px);
+    margin-top: clamp(14px, 2.4vh, 32px);
+  }
+
+  .op-media {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--shot-gap);
+  }
+
+  .op-shot {
+    flex: var(--ratio) 1 0;
+    min-width: 0;
+  }
+
+  .op-shot :global(.cover) {
+    border-radius: 12px;
+  }
+
+  .op-shot :global(.figure) {
+    margin: 0;
+  }
+
+  .op-shot :global(.phone .frame) {
+    max-width: none;
+    border-radius: 14px;
+  }
+
+  .op-shot :global(figcaption) {
+    margin-top: 8px;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .op-meta {
+    display: grid;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .op-meta > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+  }
+
+  .op-meta dt {
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .op-meta dd {
+    font-size: 15px;
+  }
+
+  .op-stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .op-stack li {
+    padding: 2px 9px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--hover);
+    color: var(--fg-2);
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+
+  .op-side {
+    display: grid;
+    align-content: start;
+    gap: 18px;
+  }
+
+  .op-columns {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: var(--columns);
+    gap: 0 clamp(28px, 3.4vw, 48px);
+  }
+
+  .op-columns .op-section {
+    padding-top: clamp(12px, 1.8vh, 20px);
+    border-top: 1px solid var(--line);
+  }
+
+  .op-section {
+    font-size: 15.5px;
+    line-height: 1.55;
+  }
+
+  .op-section > :global(* + *) {
+    margin-top: 0.8em;
+  }
+
+  .op-section > :global(h2) {
+    margin-top: 0;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .op-section > :global(h2 + *) {
+    margin-top: 0.4em;
+  }
+
+  .op-section :global(ul) {
+    gap: 0.45em;
+  }
+
+  /* ---------- Smaller screens: same content, stacked ---------- */
+
+  @media (max-width: 960px) {
+    .op-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .op-columns {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 28px 32px;
+    }
+
+    /* The longest section (the list) gets a full row. */
+    .op-columns .op-section:has(ul) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .op-media {
+      flex-wrap: wrap;
+    }
+
+    .op-shot:first-child {
+      flex-basis: 100%;
+    }
+
+    .op-columns {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .op-section {
+      font-size: 16px;
+    }
+  }
+</style>

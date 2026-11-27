@@ -4,6 +4,7 @@ import Base from "../../layouts/Base.astro";
 import ProjectCover from "../../components/ProjectCover.astro";
 import Stats from "../../components/Stats.astro";
 import Story from "../../components/Story.astro";
+import OnePageCase from "../../components/OnePageCase.astro";
 import { url } from "../../lib/url";
 
 export async function getStaticPaths() {
@@ -16,7 +17,7 @@ export async function getStaticPaths() {
 
 const { project, next } = Astro.props;
 const { Content, headings } = await render(project);
-const { title, summary, kind, period, stack, award, links, stats, story, tint } = project.data;
+const { title, summary, kind, period, stack, award, links, stats, story, tint, format } = project.data;
 
 // "On this page": the walkthrough (if any) plus every h2 in the write-up.
 const toc = [
@@ -29,6 +30,10 @@ const toc = [
   <div class="progress" aria-hidden="true"></div>
 
   <article class="case">
+    {format === "one-page" ? (
+      <OnePageCase project={project}><Content /></OnePageCase>
+    ) : (
+    <>
     <header class="container case-head">
       <a class="back link" href={url("#work")}><span class="arrow" aria-hidden="true">←</span> All work</a>
       <p class="case-kind muted">{kind} · {period}</p>
@@ -90,6 +95,8 @@ const toc = [
         <Content />
       </div>
     </div>
+    </>
+    )}
 
     <nav class="container case-next" aria-label="Next project">
       <a class="next-link cover-link" href={url(`projects/${next.id}/`)}>

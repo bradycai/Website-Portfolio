@@ -31,6 +31,20 @@ const projects = defineCollection({
       diagram: z.enum(["trading"]).optional(),
       // Background color of the cover frame, picked to suit each project's own UI.
       tint: z.string(),
+      // "one-page" fits the whole case study on one laptop screen (see OnePageCase.astro).
+      // Named `format` because Astro reserves `layout` in MDX frontmatter for layout files.
+      format: z.enum(["full", "one-page"]).default("full"),
+      // Screenshots shown next to the cover in the one-page layout.
+      gallery: z
+        .array(
+          z.object({
+            image: image(),
+            alt: z.string(),
+            caption: z.string(),
+            variant: z.enum(["wide", "phone"]).default("wide"),
+          }),
+        )
+        .optional(),
     }),
 });
 

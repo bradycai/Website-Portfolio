@@ -8,10 +8,12 @@ interface Props {
   caption?: string;
   /** "phone" frames a tall mobile screenshot at phone width. */
   variant?: "wide" | "phone";
+  /** Overrides the default `sizes` when the figure is shown smaller than the prose column. */
+  sizes?: string;
 }
 
 const { src, alt, caption, variant = "wide" } = Astro.props;
-const sizes = variant === "phone" ? "320px" : "(min-width: 1100px) 820px, 100vw";
+const sizes = Astro.props.sizes ?? (variant === "phone" ? "320px" : "(min-width: 1100px) 820px, 100vw");
 // A sharper copy for the click-to-zoom view.
 const zoom = await getImage({ src, width: Math.min(src.width, 2400), format: "webp" });
 ---
